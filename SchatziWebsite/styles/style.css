@@ -1,0 +1,98 @@
+html {
+  min-height: 100vh;
+  background-color: silver;
+}
+body {
+  min-height: 100vh;
+  margin: 0px;
+  font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif
+}
+
+.container {
+  display:flex;
+  flex-direction: column;
+}
+
+.header {
+  padding-left: 1.5em;
+  color: white;
+  background-color:#124766;
+}
+.navbar {
+  display: flex;
+  flex-direction:row;
+  flex: 0;
+}
+
+/* Project of Cards */
+.card_body {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 1rem;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 1rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  }
+
+  .card_content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 220px;
+  border: 2px solid black;
+  border-radius: 4px;
+  padding: 0.75rem;
+  box-shadow: .4em .4em 1em;
+  background-color: grey;
+  }
+
+  .card_images {
+  width: 100%;
+  max-width: 200px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border: 2px solid black;
+  filter: contrast(70%);
+  transition: filter 0.5s cubic-bezier(.43,.41,.22,.91);;
+  }
+  .card_images:hover{
+   filter: contrast(100%);
+  }
+  .card_link {
+    display: inline-block;
+    text-align: center;
+  }
+
+  a {
+    color: #0501f7a8;
+  }
+  a:visited {
+    color: #004a86;
+  }
+  a:hover, a:active, a:focus {
+    color:#c33;
+  }
+  .header_href {
+    color:aqua
+  }
+  .header_href:visited
+  {
+    color:rgba(3, 105, 105, 0.712)
+  }
+
+/* Media Queries */
+@media(min-width: 640px){
+  .card_body {
+    gap: 1.25rem;
+  }
+}
+
+@media(min-width: 1024px){
+  .card_body {
+    gap: 1.5rem;
+  }
+}

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Three.JS render</title>
+         <style>
+            body {margin: 0;}
+            canvas {width:100%; height:100%;};
+         </style>
+        <meta http-equiv="content-type" content="text/html; charset-UTF-8" />
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.1.1/jquery.min.js"></script>
+        <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.166.0/build/three.module.js"
+            }
+        }
+        </script>
+    </head>
+    
+    <body>
+        <script type="module">
+            import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.166.0/build/three.module.js';
+            import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.166.0/examples/jsm/controls/OrbitControls.js';
+
+            const scene = new THREE.Scene();
+
+         // Camera goes here:
+			const camera = new THREE.PerspectiveCamera( 75, window.innerWidth / window.innerHeight, 0.1, 20000 );
+         camera.position.z = 200;
+
+         // Render goes here
+
+			const renderer = new THREE.WebGLRenderer();
+			renderer.setSize( window.innerWidth, window.innerHeight );
+         renderer.shadowMap.enabled = true;
+			document.body.appendChild( renderer.domElement );
+         // Tube construct goes here
+         //class CustomSinCurve extends THREE.Curve {
+            //constructor( scale = 1 ) {
+               //super();
+               //this.scale = scale;
+            //}
+            //getpoint(t, optionalTarget = new THREE.Vector3())
+         //}
+         
+
+         // Texture load goes here
+         const texture = new THREE.TextureLoader().load( "Images/itsablock.png")
+         texture.wrapS = THREE.RepeatWrapping
+         texture.wrapT = THREE.RepeatWrapping
+         texture.repeat.set(4,4)
+         const texture2 = new THREE.TextureLoader().load("./Images/funnypipe.png");
+
+         texture2.wrapS = THREE.RepeatWrapping;
+         texture2.wrapT = THREE.RepeatWrapping;
+         texture2.repeat.set(4, 4);
+
+         const material = new THREE.MeshStandardMaterial({
+            map: texture2,
+            roughness: 0.5,
+            metalness: 0.5,
+         });
+
+         // Camera controls go here.
+         const controls = new OrbitControls( camera, renderer.domElement );
+         controls.update();
+
+
+         // Objects go here V-----V
+         // Torus Geometry *(radius, tube, tubular segments, radialSegements)*
+         // P - This determines how many times the geometry winds around its axis of rotational symmetry. Default is 2 
+         // Q - This value determines how many times the geoemtry winds around a circle in the interior of the torus. Defualt is 3.
+            const geometry = new THREE.TorusKnotGeometry( 60, 35, 100, 16, /* P =*/ 3, /* Q =*/ 4, );
+            const planeGeometry = new THREE.PlaneGeometry( 800, 800, 32, 32 );
+
+
+         // Materials go here V-----V
+            const planeMaterial = new THREE.MeshStandardMaterial( { color: 0x4B9CD3, map: texture, side:THREE.DoubleSide } )
+
+
+         // Mesh for Torus go here V-----V
+            const torusKnot = new THREE.Mesh(geometry, material);
+            torusKnot.position.set(0, 0, 50);
+            scene.add( torusKnot );
+
+         // Mesh for plane goes here V-----V
+            const plane = new THREE.Mesh( planeGeometry, planeMaterial );
+            plane.receiveShadow = true;
+            scene.add( plane );
+            plane.position.z = 0;
+            plane.position.y = 0;
+            plane.position.x = -20;
+            plane.rotation.y = 0.5;
+      
+			
+
+         const light = new THREE.PointLight(0xffffff, 200, 1000, 1);
+         light.position.set(0, 100, 200);
+         scene.add(light);
+
+         const pointLightHelper = new THREE.PointLightHelper(light, 25);
+         scene.add(pointLightHelper);
+
+        // Shadow properties for the light
+            light.shadow.mapSize.width = 2048; 
+            light.shadow.mapSize.height = 2048; 
+            light.shadow.camera.near = 0.5; 
+            light.shadow.camera.far = 500;
+
+            // Positional audio setup (started only after user gesture)
+            let listener = null;
+            let torusAudio = null;
+            let audioStarted = false;
+            const audioLoader = new THREE.AudioLoader();
+            const audioPath = "./audio/Weebls Stock Market.mp3";
+
+            function showAudioOverlay(messageText) {
+               const overlay = document.createElement("button");
+               overlay.type = "button";
+               overlay.textContent = messageText || "Tap anywhere to start audio";
+               Object.assign(overlay.style, {
+                  position: "fixed",
+                  inset: "0",
+                  width: "100vw",
+                  height: "100vh",
+                  zIndex: "10000",
+                  border: "0",
+                  padding: "24px",
+                  margin: "0",
+                  fontSize: "clamp(20px, 6vw, 36px)",
+                  fontWeight: "700",
+                  lineHeight: "1.25",
+                  color: "#ffffff",
+                  background: "rgba(0, 0, 0, 0.75)",
+                  textAlign: "center",
+                  cursor: "pointer",
+                  touchAction: "manipulation"
+               });
+
+               const startAudio = async () => {
+                  const started = await tryStartAudio();
+                  if (started) {
+                     overlay.remove();
+                  } else {
+                     overlay.textContent = "Audio failed to start. Tap again.";
+                  }
+               };
+
+               overlay.addEventListener("pointerup", startAudio, { passive: true });
+               overlay.addEventListener("touchend", startAudio, { passive: true });
+               overlay.addEventListener("click", startAudio, { passive: true });
+               document.body.appendChild(overlay);
+            }
+
+            async function tryStartAudio() {
+               try {
+                  if (audioStarted) {
+                     return true;
+                  }
+
+                  if (!listener) {
+                     listener = new THREE.AudioListener();
+                     camera.add(listener);
+                  }
+                  if (!torusAudio) {
+                     torusAudio = new THREE.PositionalAudio(listener);
+                     torusAudio.setLoop(true);
+                     torusAudio.setVolume(0.4);
+                     torusAudio.setRefDistance(80);
+                     torusAudio.setRolloffFactor(1);
+                     torusAudio.setDistanceModel("inverse");
+                     torusKnot.add(torusAudio);
+                  }
+
+                  if (listener.context.state !== "running") {
+                     await listener.context.resume();
+                  }
+
+                  if (torusAudio.buffer) {
+                     if (!torusAudio.isPlaying) {
+                        torusAudio.play();
+                     }
+                     audioStarted = true;
+                     return true;
+                  }
+
+                  await new Promise((resolve, reject) => {
+                     audioLoader.load(audioPath, (buffer) => {
+                        torusAudio.setBuffer(buffer);
+                        resolve();
+                     }, undefined, reject);
+                  });
+
+                  torusAudio.play();
+                  audioStarted = true;
+                  return true;
+               } catch (err) {
+                  return false;
+               }
+            }
+
+            showAudioOverlay("Tap anywhere to start audio");
+
+
+        // Generates random numbers for the torus movements and cameras rotation.
+        var randomNumber = Math.floor(Math.random() * 0.04) + 0.02;
+        var randomNumber2 = Math.floor(Math.random() * 0.04) + 0.02;
+
+         // Animation goes here
+			const animate = function () {
+				requestAnimationFrame( animate );
+
+				torusKnot.rotation.x += randomNumber;
+				torusKnot.rotation.y += randomNumber2;
+            controls.update();
+
+
+				renderer.render( scene, camera );
+			};
+			animate();
+         
+		</script>
+	</body>
+</html>

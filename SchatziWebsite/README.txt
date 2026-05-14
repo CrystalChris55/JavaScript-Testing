@@ -1,0 +1,1 @@
+Practicing my CSS, HTML, and JavaScript with various projects.

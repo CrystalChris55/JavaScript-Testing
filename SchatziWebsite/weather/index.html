@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Weather</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #101820;
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .weather-card {
+            width: 360px;
+            padding: 24px;
+            border-radius: 16px;
+            background: #1f2d3a;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            text-align: center;
+        }
+
+        h1 {
+            margin-top: 0;
+        }
+
+        .temp {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 16px 0;
+        }
+
+        .status {
+            margin-top: 16px;
+            color: #cbd5e1;
+        }
+
+        button {
+            margin-top: 18px;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            background: #4B9CD3;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="weather-card">
+        <h1>Local Weather Report</h1>
+        <p> Will display your local weather information, using <a class="header_href" target="_blank" href="https://open-meteo.com/">open-meteo.com's</a> API. It may take upwards of a minute to load sometimes. </p>
+        <p>But it'll get there.</p>
+
+
+        <div id="location">Waiting for location...</div>
+        <div id="temp" class="temp">--°F</div>
+        <div id="wind">Wind: -- mph</div>
+        <div id="status" class="status">Initializing...</div>
+
+        <button onclick="loadWeather()">Refresh Weather</button>
+    </div>
+
+    <script>
+        async function fetchWeather(lat, lon) {
+            const status = document.getElementById("status");
+
+            try {
+                status.textContent = "Loading weather...";
+
+                const response = await fetch(`/api/weather?lat=${lat}&lon=${lon}`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                document.getElementById("location").textContent =
+                    `Lat: ${lat.toFixed(2)}, Lon: ${lon.toFixed(2)}`;
+
+                document.getElementById("temp").textContent =
+                    `${Math.round(data.current.temperature_2m)}°F`;
+
+                document.getElementById("wind").textContent =
+                    `Wind: ${data.current.wind_speed_10m} mph`;
+
+                status.textContent = "Weather loaded.";
+            }
+            catch (error) {
+                console.error(error);
+                status.textContent = `Weather load failed: ${error.message}`;
+            }
+        }
+
+        function loadWeather() {
+            const status = document.getElementById("status");
+
+            if (!navigator.geolocation) {
+                status.textContent =
+                    "Geolocation is not supported by this browser.";
+                return;
+            }
+
+            status.textContent = "Requesting browser location...";
+
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    fetchWeather(lat, lon);
+                },
+
+                function(error) {
+                    console.error("Geolocation error:", error);
+
+                    status.textContent =
+                        `Location error: ${error.message}`;
+                },
+
+                {
+                    enableHighAccuracy: false,
+                    timeout: 60000,
+                    maximumAge: 600000
+                }
+            );
+        }
+
+        loadWeather();
+    </script>
+</body>
+</html>
